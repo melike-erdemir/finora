@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}İstatistikler | FINORA{% endblock %}
+{% block heading %}İstatistikler{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <div>
+        <h2>Finansal Analiz</h2>
+        <p>Gelir ve gider hareketlerini grafiklerle incele.</p>
+    </div>
+</div>
+
+<div class="two-col">
+    <div class="panel">
+        <h3>Aylık Gelir ve Gider</h3>
+        <canvas id="monthlyChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h3>Gider Kategorileri</h3>
+        <canvas id="categoryChart"></canvas>
+    </div>
+</div>
+
+<div class="panel">
+    <h3>Aylık Detaylar</h3>
+
+    {% if months %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ay</th>
+                    <th>Gelir</th>
+                    <th>Gider</th>
+                    <th>Fark</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for month in months %}
+                <tr>
+                    <td>{{ month.month }}</td>
+                    <td>{{ money(month.income) }} {{ currency }}</td>
+                    <td>{{ money(month.expense) }} {{ currency }}</td>
+                    <td>{{ money(month.income - month.expense) }} {{ currency }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>Grafik oluşturmak için henüz yeterli işlem bulunmuyor.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const monthLabels = {{ months | map(attribute='month') | list | tojson }};
+const incomeData = {{ months | map(attribute='income') | list | tojson }};
+const expenseData = {{ months | map(attribute='expense') | list | tojson }};
+
+const categoryLabels = {{ categories | map(attribute='category') | list | tojson }};
+const categoryData = {{ categories | map(attribute='total') | list | tojson }};
+
+new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar',
+    data: {
+        labels: monthLabels,
+        datasets: [
+            {
+                label: 'Gelir',
+                data: incomeData,
+                backgroundColor: '#22c55e',
+                borderRadius: 6
+            },
+            {
+                label: 'Gider',
+                data: expenseData,
+                backgroundColor: '#ef4444',
+                borderRadius: 6
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                labels: { color: '#cbd5e1' }
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: '#94a3b8' },
+                grid: { display: false }
+            },
+            y: {
+                beginAtZero: true,
+                ticks: { color: '#94a3b8' },
+                grid: { color: 'rgba(148,163,184,0.12)' }
+            }
+        }
+    }
+});
+
+new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+        labels: categoryLabels,
+        datasets: [{
+            data: categoryData,
+            backgroundColor: [
+                '#22c55e',
+                '#3b82f6',
+                '#f59e0b',
+                '#a78bfa',
+                '#ef4444',
+                '#06b6d4',
+                '#ec4899',
+                '#64748b'
+            ],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: '#cbd5e1' }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

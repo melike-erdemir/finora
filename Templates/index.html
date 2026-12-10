@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}Genel Bakış | FINORA{% endblock %}
+{% block heading %}Genel Bakış{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Finansal Özet</h1>
+        <p>Finansal durumunu tek ekrandan takip et.</p>
+    </div>
+
+    <span class="soft-tag">
+        {{ today }}
+    </span>
+</div>
+
+
+<!-- ANA KARTLAR -->
+
+<div class="stat-grid">
+
+    <div class="stat-card balance">
+
+        <div class="stat-top">
+            Toplam Bakiye
+            <span class="stat-icon green">₺</span>
+        </div>
+
+        <div class="stat-value">
+            {{ money(balance) }}
+            <small>{{ currency }}</small>
+        </div>
+
+        <div class="stat-foot">
+            Toplam gelir - toplam gider
+        </div>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            Toplam Gelir
+            <span class="stat-icon green">↗</span>
+        </div>
+
+        <div class="stat-value">
+            {{ money(income) }}
+            <small>{{ currency }}</small>
+        </div>
+
+        <div class="stat-foot">
+            Bugüne kadar kaydedilen gelirler
+        </div>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            Toplam Harcama
+            <span class="stat-icon red">↙</span>
+        </div>
+
+        <div class="stat-value">
+            {{ money(expense) }}
+            <small>{{ currency }}</small>
+        </div>
+
+        <div class="stat-foot">
+            Bugüne kadar kaydedilen harcamalar
+        </div>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            Yatırım Değeri
+            <span class="stat-icon purple">⌁</span>
+        </div>
+
+        <div class="stat-value">
+            {{ money(investment_total) }}
+            <small>{{ currency }}</small>
+        </div>
+
+        <div class="stat-foot">
+            Kayıtlı yatırımların toplam değeri
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ALT ALAN -->
+
+<div class="two-col">
+
+    <!-- AYLIK ÖZET -->
+
+    <div class="panel">
+
+        <div class="panel-head">
+            <div>
+                <h2>Aylık Finansal Özet</h2>
+                <p>Bu ayki gelir ve gider durumun</p>
+            </div>
+
+            <span class="soft-tag">BU AY</span>
+        </div>
+
+
+        <div class="month-summary">
+
+            <div>
+                <small>Bu Ayki Gelir</small>
+
+                <b class="positive">
+                    +{{ money(month_income) }} {{ currency }}
+                </b>
+            </div>
+
+
+            <div>
+                <small>Bu Ayki Harcama</small>
+
+                <b class="negative">
+                    -{{ money(month_expense) }} {{ currency }}
+                </b>
+            </div>
+
+        </div>
+
+
+        <div class="panel-head">
+            <div>
+                <h2>Aylık Bütçe Dengesi</h2>
+                <p>Gelirine göre harcama oranı</p>
+            </div>
+        </div>
+
+
+        {% set ratio = (month_expense / month_income * 100) if month_income > 0 else 0 %}
+        {% set width = [ratio, 100] | min %}
+
+        <div class="progress-label">
+            <span>Harcama oranı</span>
+            <b>%{{ "%.1f"|format(ratio) }}</b>
+        </div>
+
+        <div class="progress">
+            <span style="width: {{ width }}%"></span>
+        </div>
+
+
+        <div class="month-summary">
+
+            <div>
+                <small>Kalan Aylık Gelir</small>
+
+                <b class="{{ 'positive' if month_income - month_expense >= 0 else 'negative' }}">
+                    {{ money(month_income - month_expense) }}
+                    {{ currency }}
+                </b>
+            </div>
+
+            <div>
+                <small>Yatırım Değeri</small>
+
+                <b>
+                    {{ money(investment_total) }}
+                    {{ currency }}
+                </b>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- HIZLI İŞLEMLER -->
+
+    <div class="panel">
+
+        <div class="panel-head">
+            <div>
+                <h2>Hızlı İşlemler</h2>
+                <p>Finansal kayıtlarını kolayca yönet</p>
+            </div>
+        </div>
+
+
+        <a href="{{ url_for('gelir') }}" class="quick-link income-link">
+
+            <span>↗</span>
+
+            <div>
+                <b>Gelir Ekle</b>
+                <small>Yeni bir gelir kaydı oluştur</small>
+            </div>
+
+            <i>→</i>
+
+        </a>
+
+
+        <a href="{{ url_for('harcama') }}" class="quick-link expense-link">
+
+            <span>↙</span>
+
+            <div>
+                <b>Harcama Ekle</b>
+                <small>Yeni bir harcama kaydet</small>
+            </div>
+
+            <i>→</i>
+
+        </a>
+
+
+        <a href="{{ url_for('yatirim') }}" class="quick-link">
+
+            <span style="background:#2c2947;color:#b4a1ff;">⌁</span>
+
+            <div>
+                <b>Yatırım Ekle</b>
+                <small>Portföyüne yeni yatırım ekle</small>
+            </div>
+
+            <i>→</i>
+
+        </a>
+
+
+        <a href="{{ url_for('gecmis') }}" class="quick-link">
+
+            <span style="background:#24354a;color:#9eb8ff;">◷</span>
+
+            <div>
+                <b>İşlem Geçmişi</b>
+                <small>Bütün hareketlerini incele</small>
+            </div>
+
+            <i>→</i>
+
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- SON İŞLEMLER -->
+
+<div class="panel">
+
+    <div class="panel-head">
+
+        <div>
+            <h2>Son İşlemler</h2>
+            <p>Son finansal hareketlerin</p>
+        </div>
+
+        <a href="{{ url_for('gecmis') }}" class="text-link">
+            Tümünü Gör →
+        </a>
+
+    </div>
+
+
+    {% if recent %}
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>İŞLEM</th>
+                    <th>KATEGORİ</th>
+                    <th>TARİH</th>
+                    <th class="right">TUTAR</th>
+                </tr>
+            </thead>
+
+
+            <tbody>
+
+                {% for item in recent %}
+
+                <tr>
+
+                    <td>
+                        <b>{{ item.title }}</b>
+                        <span class="cell-sub">
+                            {{ 'Gelir' if item.kind == 'income' else 'Harcama' }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="category">
+                            {{ item.category }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {{ item.tx_date }}
+                    </td>
+
+                    <td class="right">
+
+                        {% if item.kind == 'income' %}
+
+                            <b class="positive">
+                                +{{ money(item.amount) }} {{ currency }}
+                            </b>
+
+                        {% else %}
+
+                            <b class="negative">
+                                -{{ money(item.amount) }} {{ currency }}
+                            </b>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+
+        <div style="font-size:30px;margin-bottom:12px;">◷</div>
+
+        <b>Henüz işlem bulunmuyor.</b>
+
+        <p>İlk gelir veya harcama kaydını oluşturarak başlayabilirsin.</p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

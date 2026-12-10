@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+
+{% block title %}Gelir Yönetimi | FINORA{% endblock %}
+{% block heading %}Gelir Yönetimi{% endblock %}
+
+{% block content %}
+
+<style>
+    #jsError { display:none; padding:12px 16px; margin-bottom:16px; border-radius:12px; background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.6); color:#ef4444; font-size:13px; }
+    .cal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .cal-head h3 { margin:0; font-size:18px; }
+    .cal-nav { display:flex; gap:8px; }
+    .cal-nav button { width:38px; height:38px; border-radius:10px; border:1px solid rgba(128,128,128,.35); background:transparent; color:inherit; font-size:18px; cursor:pointer; }
+    .cal-nav button:disabled { opacity:.3; cursor:not-allowed; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+    .cal-dow { text-align:center; font-size:12px; opacity:.6; padding:4px 0; font-weight:600; }
+    .cal-day { min-height:96px; border-radius:12px; border:1px solid rgba(128,128,128,.25); padding:6px 8px; cursor:pointer; display:flex; flex-direction:column; gap:3px; transition:.15s; user-select:none; overflow:hidden; }
+    .cal-day:hover { border-color:#7c5cff; }
+    .cal-day.empty { border:none; cursor:default; }
+    .cal-day .num { font-weight:600; font-size:14px; }
+    .cal-day .chip { font-size:10px; line-height:1.3; padding:2px 5px; border-radius:6px; background:rgba(34,197,94,.2); color:#22c55e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cal-day .more { font-size:10px; opacity:.7; }
+    .cal-day .amt { font-size:11px; font-weight:700; color:#22c55e; margin-top:auto; }
+    .cal-day.has { background:rgba(34,197,94,.1); border-color:rgba(34,197,94,.5); }
+    .cal-day.today .num { text-decoration:underline; }
+    .cal-day.selected { background:rgba(124,92,255,.25); border-color:#7c5cff; box-shadow:0 0 0 2px rgba(124,92,255,.35); }
+    .cal-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; opacity:.8; margin-top:12px; }
+    .cal-legend i { display:inline-block; width:12px; height:12px; border-radius:4px; margin-right:6px; vertical-align:-1px; }
+    .cal-form { display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; margin-bottom:18px; }
+    .cal-form label { display:flex; flex-direction:column; gap:6px; font-size:13px; }
+    .cal-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:18px; }
+    .cal-summary { margin-top:14px; padding:14px 16px; border-radius:12px; background:rgba(124,92,255,.1); font-size:14px; }
+    .cal-summary b { font-size:18px; }
+    .src-row { display:grid; grid-template-columns:1.6fr 2fr auto; gap:14px; align-items:center; padding:12px 0; border-bottom:1px solid rgba(128,128,128,.2); }
+    .src-name { font-weight:600; }
+    .src-meta { font-size:12px; opacity:.65; margin-top:2px; }
+    .src-bar { height:8px; border-radius:6px; background:rgba(128,128,128,.2); overflow:hidden; }
+    .src-bar span { display:block; height:100%; border-radius:6px; background:#22c55e; }
+    .src-amt { font-weight:700; color:#22c55e; text-align:right; white-space:nowrap; }
+    .src-total { display:flex; justify-content:space-between; padding-top:14px; margin-top:4px; border-top:2px solid rgba(128,128,128,.3); font-weight:700; }
+    @media (max-width:760px){
+        .cal-form { grid-template-columns:1fr; }
+        .cal-day { min-height:60px; padding:4px; }
+        .cal-day .chip, .cal-day .more { display:none; }
+        .cal-day .amt { font-size:9px; }
+        .src-row { grid-template-columns:1fr; gap:6px; }
+        .src-amt { text-align:left; }
+    }
+</style>
+
+<div id="jsError"></div>
+
+<div class="page-intro">
+    <div>
+        <h1>Gelir Yönetimi</h1>
+        <p>Neyden kazandığını yaz, çalıştığın günleri takvimden seç.</p>
+    </div>
+    <span class="soft-tag">GELİR PANELİ</span>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card balance">
+        <div class="stat-top">
+            Toplam Gelir
+            <span class="stat-icon green">↗</span>
+        </div>
+        <div class="stat-value">{{ money(total) }} <small>{{ currency }}</small></div>
+        <div class="stat-foot">Sistemde kayıtlı tüm gelirlerin</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Kayıt Sayısı
+            <span class="stat-icon purple">▤</span>
+        </div>
+        <div class="stat-value">{{ rows|length }}</div>
+        <div class="stat-foot">Kaydedilmiş gelir işlemleri</div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <div>
+            <h2>Gelir Takvimi</h2>
+            <p>Önce neyden kazandığını yaz, sonra günlere tıkla ve kaydet.</p>
+        </div>
+        <span class="soft-tag" id="monthTotalTag">0,00 {{ currency }}</span>
+    </div>
+
+    <div class="cal-form">
+        <label>
+            Neyden kazandın?
+            <input type="text" id="incomeTitle" placeholder="Örn: Kafe vardiyası, Ay sonu primi" maxlength="100">
+        </label>
+        <label>
+            Kategori
+            <select id="incomeCategory">
+                <option value="Günlük Kazanç">Günlük Kazanç</option>
+                <option value="Prim">Prim</option>
+                <option value="Maaş">Maaş</option>
+                <option value="Ek Gelir">Ek Gelir</option>
+                <option value="Yatırım Getirisi">Yatırım Getirisi</option>
+                <option value="Kira Geliri">Kira Geliri</option>
+                <option value="Diğer">Diğer</option>
+            </select>
+        </label>
+        <label>
+            Günlük tutar ({{ currency }})
+            <input type="number" id="dailyAmount" placeholder="0.00" min="0.01" step="0.01">
+        </label>
+    </div>
+
+    <div class="cal-head">
+        <h3 id="calTitle"></h3>
+        <div class="cal-nav">
+            <button type="button" id="prevMonth" title="Önceki ay">‹</button>
+            <button type="button" id="nextMonth" title="Sonraki ay">›</button>
+        </div>
+    </div>
+
+    <div class="cal-grid" id="calDows"></div>
+    <div class="cal-grid" id="calGrid" style="margin-top:6px;"></div>
+
+    <div class="cal-legend">
+        <span><i style="background:rgba(124,92,255,.5)"></i>Seçili gün</span>
+        <span><i style="background:rgba(34,197,94,.5)"></i>Geliri kayıtlı gün</span>
+    </div>
+
+    <div class="cal-actions">
+        <button class="btn primary" type="button" id="saveDays">+ Seçili günleri kaydet</button>
+        <button class="btn" type="button" id="clearSel">Seçimi temizle</button>
+    </div>
+
+    <div class="cal-summary" id="calSummary">
+        Seçili gün: <b>0</b> &nbsp;•&nbsp; Toplam: <b>0,00 {{ currency }}</b>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <div>
+            <h2 id="tableTitle">Bu Ayın Kayıtları</h2>
+            <p>Seçili aydaki bütün gelir kayıtların</p>
+        </div>
+        <span class="soft-tag" id="tableCount">0 KAYIT</span>
+    </div>
+    <div id="monthTable"></div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">
+        <div>
+            <h2 id="sourceTitle">Kaynaklara Göre Gelir</h2>
+            <p>Seçili ayda neyden ne kadar kazandığın</p>
+        </div>
+        <span class="soft-tag" id="sourceCount">0 KAYNAK</span>
+    </div>
+    <div id="sourceList"></div>
+</div>
+
+<script>
+window.addEventListener("error", function (e) {
+    const box = document.getElementById("jsError");
+    if (!box) return;
+    box.style.display = "block";
+    box.textContent = "Sayfada hata var: " + e.message + " (satır " + e.lineno + ")";
+});
+</script>
+
+<script>
+(function () {
+    const CURRENCY = {{ currency|tojson }};
+    const TODAY = {{ today|string|tojson }};
+    const DELETE_BASE = {{ url_for('islem_sil', item_id=0)|tojson }};
+    const MIN = { y: 2025, m: 11 };
+    const MAX = { y: 2027, m: 11 };
+
+    const records = [
+        {% for item in rows %}
+        { id: {{ item.id }}, date: {{ item.tx_date|string|tojson }}, title: {{ item.title|tojson }}, category: {{ item.category|tojson }}, amount: {{ item.amount|float }} }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const MONTHS = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+    const DOWS = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+
+    const fmt = n => n.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pad = n => String(n).padStart(2, "0");
+    const key = (y, m, d) => y + "-" + pad(m + 1) + "-" + pad(d);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const idx = (y, m) => y * 12 + m;
+
+    let parts = TODAY.split("-").map(Number);
+    let cy = parts[0], cm = parts[1] - 1;
+    if (idx(cy, cm) < idx(MIN.y, MIN.m)) { cy = MIN.y; cm = MIN.m; }
+    if (idx(cy, cm) > idx(MAX.y, MAX.m)) { cy = MAX.y; cm = MAX.m; }
+
+    const selected = new Set();
+
+    const grid = document.getElementById("calGrid");
+    const calTitle = document.getElementById("calTitle");
+    const summary = document.getElementById("calSummary");
+    const amountInput = document.getElementById("dailyAmount");
+    const titleInput = document.getElementById("incomeTitle");
+    const catInput = document.getElementById("incomeCategory");
+    const monthTag = document.getElementById("monthTotalTag");
+    const monthTable = document.getElementById("monthTable");
+    const sourceList = document.getElementById("sourceList");
+
+    document.getElementById("calDows").innerHTML =
+        DOWS.map(d => '<div class="cal-dow">' + d + '</div>').join("");
+
+    function byDate() {
+        const map = {};
+        records.forEach(r => { (map[r.date] = map[r.date] || []).push(r); });
+        return map;
+    }
+
+    function render() {
+        const map = byDate();
+        calTitle.textContent = MONTHS[cm] + " " + cy;
+        document.getElementById("prevMonth").disabled = idx(cy, cm) <= idx(MIN.y, MIN.m);
+        document.getElementById("nextMonth").disabled = idx(cy, cm) >= idx(MAX.y, MAX.m);
+
+        const offset = (new Date(cy, cm, 1).getDay() + 6) % 7;
+        const days = new Date(cy, cm + 1, 0).getDate();
+
+        let html = "";
+        for (let i = 0; i < offset; i++) html += '<div class="cal-day empty"></div>';
+
+        let monthTotal = 0;
+        for (let d = 1; d <= days; d++) {
+            const k = key(cy, cm, d);
+            const recs = map[k] || [];
+            const sum = recs.reduce((a, r) => a + r.amount, 0);
+            monthTotal += sum;
+
+            const cls = ["cal-day"];
+            if (recs.length) cls.push("has");
+            if (selected.has(k)) cls.push("selected");
+            if (k === TODAY) cls.push("today");
+
+            const chips = recs.slice(0, 2).map(r => '<span class="chip">' + esc(r.title) + '</span>').join("");
+            const more = recs.length > 2 ? '<span class="more">+' + (recs.length - 2) + ' kayıt daha</span>' : "";
+
+            html += '<div class="' + cls.join(" ") + '" data-date="' + k + '">' +
+                    '<span class="num">' + d + '</span>' + chips + more +
+                    '<span class="amt">' + (recs.length ? "+" + fmt(sum) : "") + '</span></div>';
+        }
+        grid.innerHTML = html;
+        monthTag.textContent = "Bu ay: " + fmt(monthTotal) + " " + CURRENCY;
+        renderSummary();
+        renderTable();
+        renderSources();
+    }
+
+    function renderSummary() {
+        const amt = parseFloat(amountInput.value) || 0;
+        const n = selected.size;
+        summary.innerHTML = 'Seçili gün: <b>' + n + '</b> &nbsp;•&nbsp; Toplam: <b>' + fmt(n * amt) + ' ' + CURRENCY + '</b>';
+    }
+
+    function monthRecords() {
+        const prefix = cy + "-" + pad(cm + 1) + "-";
+        return records.filter(r => r.date.startsWith(prefix));
+    }
+
+    function renderTable() {
+        const recs = monthRecords().sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+
+        document.getElementById("tableTitle").textContent = MONTHS[cm] + " " + cy + " Kayıtları";
+        document.getElementById("tableCount").textContent = recs.length + " KAYIT";
+
+        if (!recs.length) {
+            monthTable.innerHTML = '<div class="empty-state"><b>Bu ay için kayıt yok.</b><p>Yukarıdan açıklama yazıp takvimden gün seçerek ekleyebilirsin.</p></div>';
+            return;
+        }
+
+        monthTable.innerHTML =
+            '<div class="table-wrap"><table><thead><tr>' +
+            '<th>TARİH</th><th>AÇIKLAMA</th><th>KATEGORİ</th><th class="right">TUTAR</th><th class="right">İŞLEM</th>' +
+            '</tr></thead><tbody>' +
+            recs.map(r =>
+                '<tr><td>' + r.date + '</td>' +
+                '<td><b>' + esc(r.title) + '</b></td>' +
+                '<td><span class="category">' + esc(r.category) + '</span></td>' +
+                '<td class="right"><b class="positive">+' + fmt(r.amount) + ' ' + CURRENCY + '</b></td>' +
+                '<td class="right"><button class="icon-btn" type="button" data-del="' + r.id + '" title="Sil">×</button></td></tr>'
+            ).join("") +
+            '</tbody></table></div>';
+    }
+
+    function renderSources() {
+        const recs = monthRecords();
+        const groups = {};
+        recs.forEach(r => {
+            const name = r.title.trim();
+            const k = name.toLocaleLowerCase("tr-TR");
+            if (!groups[k]) groups[k] = { name: name, category: r.category, count: 0, sum: 0 };
+            groups[k].count++;
+            groups[k].sum += r.amount;
+        });
+
+        const list = Object.values(groups).sort((a, b) => b.sum - a.sum);
+        const grand = list.reduce((a, g) => a + g.sum, 0);
+
+        document.getElementById("sourceTitle").textContent = MONTHS[cm] + " " + cy + " Kaynaklara Göre Gelir";
+        document.getElementById("sourceCount").textContent = list.length + " KAYNAK";
+
+        if (!list.length) {
+            sourceList.innerHTML = '<div class="empty-state"><b>Bu ay için kaynak yok.</b><p>Kayıt ekleyince burada neyden ne kadar kazandığın görünecek.</p></div>';
+            return;
+        }
+
+        sourceList.innerHTML = list.map(g => {
+            const pct = grand ? (g.sum / grand * 100) : 0;
+            return '<div class="src-row">' +
+                '<div><div class="src-name">' + esc(g.name) + '</div>' +
+                '<div class="src-meta">' + esc(g.category) + ' • ' + g.count + ' kayıt</div></div>' +
+                '<div><div class="src-bar"><span style="width:' + pct.toFixed(1) + '%"></span></div>' +
+                '<div class="src-meta">%' + pct.toFixed(1).replace(".", ",") + '</div></div>' +
+                '<div class="src-amt">+' + fmt(g.sum) + ' ' + CURRENCY + '</div></div>';
+        }).join("") +
+            '<div class="src-total"><span>Ay toplamı</span><span class="positive">+' + fmt(grand) + ' ' + CURRENCY + '</span></div>';
+    }
+
+    grid.addEventListener("click", function (e) {
+        const el = e.target.closest(".cal-day[data-date]");
+        if (!el) return;
+        const k = el.dataset.date;
+        if (selected.has(k)) selected.delete(k); else selected.add(k);
+        render();
+    });
+
+    monthTable.addEventListener("click", async function (e) {
+        const btn = e.target.closest("[data-del]");
+        if (!btn) return;
+        if (!confirm("Bu gelir kaydını silmek istiyor musun?")) return;
+        const res = await fetch(DELETE_BASE.replace(/0$/, btn.dataset.del), { method: "POST" });
+        if (!res.ok) { alert("Silinemedi. Sunucu hatası: " + res.status); return; }
+        location.reload();
+    });
+
+    document.getElementById("prevMonth").onclick = function () { cm--; if (cm < 0) { cm = 11; cy--; } render(); };
+    document.getElementById("nextMonth").onclick = function () { cm++; if (cm > 11) { cm = 0; cy++; } render(); };
+    document.getElementById("clearSel").onclick = function () { selected.clear(); render(); };
+    amountInput.addEventListener("input", renderSummary);
+
+    document.getElementById("saveDays").onclick = async function () {
+        const title = titleInput.value.trim();
+        const amt = parseFloat(amountInput.value);
+        if (!title) { alert("Önce neyden kazandığını yaz."); titleInput.focus(); return; }
+        if (!selected.size) { alert("Önce takvimden en az bir gün seç."); return; }
+        if (!amt || amt <= 0) { alert("Günlük tutarı yaz."); amountInput.focus(); return; }
+
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = "Kaydediliyor...";
+        const dates = Array.from(selected).sort();
+        for (const date of dates) {
+            const fd = new FormData();
+            fd.append("title", title);
+            fd.append("category", catInput.value);
+            fd.append("amount", amt);
+            fd.append("tx_date", date);
+            fd.append("note", "");
+            const res = await fetch(window.location.pathname, { method: "POST", body: fd });
+            if (!res.ok) {
+                alert("Kayıt başarısız (" + date + "). Sunucu hatası: " + res.status);
+                btn.disabled = false;
+                btn.textContent = "+ Seçili günleri kaydet";
+                return;
+            }
+        }
+        location.reload();
+    };
+
+    render();
+})();
+</script>
+
+{% endblock %}

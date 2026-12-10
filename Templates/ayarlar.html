@@ -1,0 +1,71 @@
+
+{% extends "base.html" %}
+
+{% block title %}Ayarlar | FINORA{% endblock %}
+{% block heading %}Ayarlar{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <div>
+        <h2>Uygulama Ayarları</h2>
+        <p>FINORA kullanım tercihlerini düzenle.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <h3>Para Birimi</h3>
+    <p>Uygulamada gösterilecek varsayılan para birimini seç.</p>
+
+    <form method="POST" class="form-grid">
+        <div class="form-group">
+            <label>Varsayılan Para Birimi</label>
+
+            <select name="currency">
+                <option value="TRY" {% if currency == 'TRY' %}selected{% endif %}>
+                    Türk Lirası (TRY)
+                </option>
+
+                <option value="USD" {% if currency == 'USD' %}selected{% endif %}>
+                    Amerikan Doları (USD)
+                </option>
+
+                <option value="EUR" {% if currency == 'EUR' %}selected{% endif %}>
+                    Euro (EUR)
+                </option>
+
+                <option value="GBP" {% if currency == 'GBP' %}selected{% endif %}>
+                    İngiliz Sterlini (GBP)
+                </option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn-primary">
+            Ayarları Kaydet
+        </button>
+    </form>
+</div>
+
+<div class="panel">
+    <h3>Uygulama Hakkında</h3>
+
+    <div class="info-item">
+        <span>Uygulama</span>
+        <strong>FINORA</strong>
+    </div>
+
+    <div class="info-item">
+        <span>Sürüm</span>
+        <strong>1.0.0</strong>
+    </div>
+
+    <div class="info-item">
+        <span>Veri Depolama</span>
+        <strong>SQLite</strong>
+    </div>
+
+    <div class="info-item">
+        <span>Uygulama Türü</span>
+        <strong>Kişisel Finans Yönetimi</strong>
+    </div>
+</div>
+{% endblock %}

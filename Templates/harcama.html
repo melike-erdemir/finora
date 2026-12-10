@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Harcama Yönetimi | FINORA{% endblock %}
+{% block heading %}Harcama Yönetimi{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Harcama Yönetimi</h1>
+        <p>Giderlerini kaydet ve bütçeni kontrol altında tut.</p>
+    </div>
+
+    <span class="soft-tag">GİDER PANELİ</span>
+</div>
+
+<div class="stat-grid">
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Toplam Harcama
+            <span class="stat-icon red">↙</span>
+        </div>
+
+        <div class="stat-value">
+            {{ money(total) }} <small>{{ currency }}</small>
+        </div>
+
+        <div class="stat-foot">Tüm kayıtlı giderlerin</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Harcama Sayısı
+            <span class="stat-icon purple">▤</span>
+        </div>
+
+        <div class="stat-value">{{ rows|length }}</div>
+
+        <div class="stat-foot">Kaydedilmiş harcamalar</div>
+    </div>
+
+</div>
+
+
+<div class="two-col form-layout">
+
+    <div class="panel">
+
+        <div class="panel-head">
+            <div>
+                <h2>Yeni Harcama Ekle</h2>
+                <p>Gider bilgilerini doldur.</p>
+            </div>
+
+            <span class="stat-icon red">+</span>
+        </div>
+
+        <form method="POST">
+
+            <div class="form-grid">
+
+                <label class="full">
+                    Harcama Açıklaması
+
+                    <input
+                        type="text"
+                        name="title"
+                        placeholder="Örn: Market alışverişi"
+                        maxlength="100"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Harcama Kategorisi
+
+                    <select name="category" required>
+                        <option value="Market">Market</option>
+                        <option value="Kira">Kira</option>
+                        <option value="Faturalar">Faturalar</option>
+                        <option value="Ulaşım">Ulaşım</option>
+                        <option value="Yemek">Yemek</option>
+                        <option value="Alışveriş">Alışveriş</option>
+                        <option value="Sağlık">Sağlık</option>
+                        <option value="Eğlence">Eğlence</option>
+                        <option value="Eğitim">Eğitim</option>
+                        <option value="Diğer">Diğer</option>
+                    </select>
+                </label>
+
+                <label>
+                    Harcama Tutarı
+
+                    <input
+                        type="number"
+                        name="amount"
+                        placeholder="0.00"
+                        min="0.01"
+                        step="0.01"
+                        required
+                    >
+                </label>
+
+                <label class="full">
+                    Harcama Tarihi
+
+                    <input
+                        type="date"
+                        name="tx_date"
+                        value="{{ today }}"
+                        required
+                    >
+                </label>
+
+                <label class="full">
+                    Not (İsteğe bağlı)
+
+                    <textarea
+                        name="note"
+                        rows="3"
+                        placeholder="Harcama hakkında not..."
+                    ></textarea>
+                </label>
+
+                <div class="full">
+                    <button class="btn primary" type="submit">
+                        + Harcamayı Kaydet
+                    </button>
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <div class="panel total-panel">
+
+        <span class="stat-icon red">↙</span>
+
+        <span class="muted small">TOPLAM HARCAMA</span>
+
+        <strong class="negative">
+            {{ money(total) }} {{ currency }}
+        </strong>
+
+        <p>
+            Kaydettiğin harcamalar toplam bakiyenden otomatik
+            olarak düşülür ve işlem geçmişine eklenir.
+        </p>
+
+        <div class="progress-label">
+            <span>Harcama yönetimi</span>
+            <span>Aktif</span>
+        </div>
+
+        <div class="progress">
+            <span style="width:100%"></span>
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="panel">
+
+    <div class="panel-head">
+
+        <div>
+            <h2>Harcama Geçmişi</h2>
+            <p>Bütün gider kayıtların</p>
+        </div>
+
+        <span class="soft-tag">{{ rows|length }} KAYIT</span>
+
+    </div>
+
+
+    {% if rows %}
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>AÇIKLAMA</th>
+                    <th>KATEGORİ</th>
+                    <th>TARİH</th>
+                    <th class="right">TUTAR</th>
+                    <th class="right">İŞLEM</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in rows %}
+
+                <tr>
+
+                    <td>
+                        <b>{{ item.title }}</b>
+
+                        {% if item.note %}
+                        <span class="cell-sub">{{ item.note }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <span class="category">{{ item.category }}</span>
+                    </td>
+
+                    <td>{{ item.tx_date }}</td>
+
+                    <td class="right">
+                        <b class="negative">
+                            -{{ money(item.amount) }} {{ currency }}
+                        </b>
+                    </td>
+
+                    <td class="right">
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('islem_sil', item_id=item.id) }}"
+                            onsubmit="return confirm('Bu harcamayı silmek istiyor musun?')"
+                        >
+                            <button class="icon-btn" type="submit" title="Sil">
+                                ×
+                            </button>
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <div style="font-size:30px;margin-bottom:12px;">↙</div>
+        <b>Henüz harcama kaydı yok.</b>
+        <p>İlk harcamanı yukarıdaki formdan ekleyebilirsin.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

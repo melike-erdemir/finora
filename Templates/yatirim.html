@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Yatırımlar | FINORA{% endblock %}
+{% block heading %}Yatırımlarım{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <div>
+        <h2>Yatırım Portföyü</h2>
+        <p>Yatırımlarını ekle ve değerlerini takip et.</p>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <span>Toplam Güncel Değer</span>
+        <h2>{{ money(total) }} {{ currency }}</h2>
+    </div>
+    <div class="stat-card">
+        <span>Toplam Kâr / Zarar</span>
+        <h2>{{ money(profit) }} {{ currency }}</h2>
+    </div>
+</div>
+
+<div class="two-col">
+    <div class="panel">
+        <h3>Yeni Yatırım Ekle</h3>
+
+        <form method="POST" class="form-grid">
+            <div class="form-group">
+                <label>Yatırım Adı</label>
+                <input type="text" name="name"
+                       placeholder="Örn. Altın, Bitcoin, AAPL"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label>Yatırım Türü</label>
+                <select name="asset_type" required>
+                    <option value="Hisse">Hisse</option>
+                    <option value="Kripto">Kripto</option>
+                    <option value="Altın">Altın</option>
+                    <option value="Döviz">Döviz</option>
+                    <option value="Fon">Fon</option>
+                    <option value="Diğer">Diğer</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Adet / Miktar</label>
+                <input type="number" name="quantity"
+                       step="any" min="0.000001" required>
+            </div>
+
+            <div class="form-group">
+                <label>Alış Birim Fiyatı</label>
+                <input type="number" name="buy_price"
+                       step="any" min="0" required>
+            </div>
+
+            <div class="form-group">
+                <label>Güncel Birim Fiyatı</label>
+                <input type="number" name="current_price"
+                       step="any" min="0" required>
+            </div>
+
+            <button type="submit" class="btn-primary">
+                Yatırımı Kaydet
+            </button>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h3>Portföy Bilgisi</h3>
+        <p>Yatırımlarının toplam değerini ve alış maliyetine göre kâr veya zararını takip edebilirsin.</p>
+        <div class="info-item">
+            <span>Toplam yatırım sayısı</span>
+            <strong>{{ rows|length }}</strong>
+        </div>
+        <div class="info-item">
+            <span>Toplam güncel değer</span>
+            <strong>{{ money(total) }} {{ currency }}</strong>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <h3>Yatırımlarım</h3>
+
+    {% if rows %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Varlık</th>
+                    <th>Tür</th>
+                    <th>Miktar</th>
+                    <th>Alış Fiyatı</th>
+                    <th>Güncel Fiyat</th>
+                    <th>Toplam Değer</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in rows %}
+                <tr>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.asset_type }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ money(item.buy_price) }} {{ currency }}</td>
+                    <td>{{ money(item.current_price) }} {{ currency }}</td>
+                    <td>{{ money(item.quantity * item.current_price) }} {{ currency }}</td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('yatirim_sil', item_id=item.id) }}"
+                              onsubmit="return confirm('Bu yatırımı silmek istiyor musun?')">
+                            <button class="btn-danger" type="submit">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz yatırım eklemedin</h3>
+        <p>İlk yatırımını yukarıdaki formdan ekleyebilirsin.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

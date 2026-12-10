@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}İşlem Geçmişi | FINORA{% endblock %}
+{% block heading %}İşlem Geçmişi{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <div>
+        <h2>Tüm İşlemler</h2>
+        <p>Gelir ve gider kayıtlarını buradan takip edebilirsin.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="filter-tabs">
+        <a href="{{ url_for('gecmis', kind='all') }}"
+           class="{% if selected == 'all' %}active{% endif %}">Tümü</a>
+        <a href="{{ url_for('gecmis', kind='income') }}"
+           class="{% if selected == 'income' %}active{% endif %}">Gelirler</a>
+        <a href="{{ url_for('gecmis', kind='expense') }}"
+           class="{% if selected == 'expense' %}active{% endif %}">Giderler</a>
+    </div>
+
+    {% if rows %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>İşlem</th>
+                    <th>Kategori</th>
+                    <th>Tarih</th>
+                    <th>Tutar</th>
+                    <th>Tür</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in rows %}
+                <tr>
+                    <td>
+                        <strong>{{ item.title }}</strong>
+                        {% if item.note %}
+                        <small>{{ item.note }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.category }}</td>
+                    <td>{{ item.tx_date }}</td>
+                    <td>{{ money(item.amount) }} {{ currency }}</td>
+                    <td>
+                        {% if item.kind == 'income' %}
+                        <span class="status-positive">Gelir</span>
+                        {% else %}
+                        <span class="status-negative">Gider</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('islem_sil', item_id=item.id) }}"
+                              onsubmit="return confirm('Bu işlemi silmek istiyor musun?')">
+                            <button class="btn-danger" type="submit">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>Henüz işlem yok</h3>
+        <p>Eklediğin gelir ve giderler burada görünecek.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Döviz Kurları | FINORA{% endblock %}
+{% block heading %}Döviz Kurları{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <div>
+        <h2>Döviz Takibi</h2>
+        <p>Güncel referans kurları görüntüle.</p>
+    </div>
+    <button class="btn-primary" onclick="loadRates()">
+        Kurları Yenile
+    </button>
+</div>
+
+<div id="rateStatus" class="panel">
+    Kurlar yükleniyor...
+</div>
+
+<div class="rate-grid" id="rateGrid">
+    <div class="stat-card">
+        <span>USD / TRY</span>
+        <h2 id="usdRate">--</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>EUR / TRY</span>
+        <h2 id="eurRate">--</h2>
+    </div>
+
+    <div class="stat-card">
+        <span>GBP / TRY</span>
+        <h2 id="gbpRate">--</h2>
+    </div>
+</div>
+
+<div class="panel">
+    <h3>Kur Bilgilendirmesi</h3>
+    <p>Gösterilen değerler referans döviz kurlarıdır. Banka, döviz bürosu veya alım-satım platformlarındaki işlem fiyatları farklı olabilir.</p>
+    <p id="rateDate"></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadRates() {
+    const status = document.getElementById('rateStatus');
+    status.textContent = 'Kurlar yükleniyor...';
+
+    try {
+        const response = await fetch('/api/rates');
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            throw new Error('Kur bilgisi alınamadı.');
+        }
+
+        // API 1 TRY karşılığını döndürür.
+        // Burada tersini alarak 1 döviz biriminin TRY karşılığını gösteriyoruz.
+        const rates = data.rates;
+
+        document.getElementById('usdRate').textContent =
+            (1 / rates.USD).toFixed(4) + ' TRY';
+
+        document.getElementById('eurRate').textContent =
+            (1 / rates.EUR).toFixed(4) + ' TRY';
+
+        document.getElementById('gbpRate').textContent =
+            (1 / rates.GBP).toFixed(4) + ' TRY';
+
+        document.getElementById('rateDate').textContent =
+            'Kur tarihi: ' + (data.date || 'Belirtilmedi');
+
+        status.textContent = 'Kur bilgileri başarıyla yüklendi.';
+    } catch (error) {
+        status.textContent =
+            'Kurlar alınamadı. İnternet bağlantını veya API erişimini kontrol et.';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadRates);
+</script>
+{% endblock %}
